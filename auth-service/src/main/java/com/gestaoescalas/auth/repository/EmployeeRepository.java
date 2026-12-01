@@ -17,4 +17,6 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
      * @return true se o colaborador existir e estiver ativo.
      */
     boolean existsByIdAndActiveTrue(Long id);
+
+    boolean existsByEmailIgnoreCase(String email);
 }
