@@ -4,6 +4,19 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+
+/**
+ * Representa os dados recebidos na requisição de cadastro de um colaborador.
+ *
+ * <p>Define os campos necessários para o cadastro e suas respectivas
+ * validações, garantindo que as informações recebidas atendam aos
+ * critérios estabelecidos pela aplicação.</p>
+ *
+ * @param name nome do colaborador, obrigatório e limitado a 150 caracteres.
+ * @param email e-mail do colaborador, obrigatório, válido e limitado a 150 caracteres.
+ * @param password senha do colaborador, obrigatória e com no mínimo 8 caracteres.
+ */
+
 public record EmployeeRequestDTO(
 
         @NotBlank(message = "O nome é obrigatório!")
