@@ -2,6 +2,7 @@ package com.gestaoescalas.auth.service;
 
 import com.gestaoescalas.auth.entity.Employee;
 import com.gestaoescalas.auth.repository.EmployeeRepository;
+import com.gestaoescalas.auth.security.CustomUserDetails;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NullMarked;
 import org.springframework.security.core.userdetails.User;
@@ -29,17 +30,12 @@ public class CustomUserDetailService implements UserDetailsService {
     private final EmployeeRepository employeeRepository;
 
     /**
-     * Busca um colaborador pelo e-mail informado e converte seus dados
-     * para o formato {@link UserDetails}, utilizado pelo Spring Security.
+     * Busca um colaborador pelo e-mail e converte seus dados
+     * para uma implementação de {@link UserDetails}.
      *
-     * <p>As informações de autenticação são obtidas da entidade Employee:
-     * o e-mail é utilizado como identificador, a senha armazenada é fornecida
-     * para validação pelo PasswordEncoder, o papel define as permissões
-     * e o status ativo determina se a conta está habilitada.</p>
-     *
-     * @param email endereço de e-mail utilizado para localizar o colaborador
-     * @return informações do colaborador no formato esperado pelo Spring Security
-     * @throws UsernameNotFoundException caso nenhum colaborador seja encontrado
+     * @param email endereço de e-mail utilizado na identificação do colaborador
+     * @return detalhes de autenticação e autorização do colaborador
+     * @throws UsernameNotFoundException caso o colaborador não seja encontrado
      */
     @Override
     public UserDetails loadUserByUsername(String email)  {
@@ -48,11 +44,6 @@ public class CustomUserDetailService implements UserDetailsService {
                 .findByEmailIgnoreCase(email)
                 .orElseThrow(()-> new UsernameNotFoundException("Colaborador não encontrado."));
 
-        return User.builder()
-                .username(employee.getEmail())
-                .password(employee.getPassword())
-                .roles(employee.getRole().name())
-                .disabled(!employee.isActive())
-                .build();
+        return new CustomUserDetails(employee);
     }
 }
