@@ -1,0 +1,83 @@
+
+package com.gestaoescalas.auth.service;
+
+import com.gestaoescalas.auth.config.JwtProperties;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
+
+import java.time.Instant;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class JwtServiceTest {
+
+    @Mock
+    private JwtEncoder jwtEncoder;
+
+    @Mock
+    private JwtProperties jwtProperties;
+
+    @InjectMocks
+    private JwtService jwtService;
+
+    @Test
+    void shouldGenerateTokenWithExpectedClaimsAndHeader() {
+
+        when(jwtProperties.issuer()).thenReturn("https://auth.shiftflow.local");
+        when(jwtProperties.expiration()).thenReturn(900L);
+
+        Jwt jwt = mock(Jwt.class);
+
+        when(jwt.getTokenValue()).thenReturn("fake-jwt-token");
+
+        when(jwtEncoder.encode(any(JwtEncoderParameters.class)))
+                .thenReturn(jwt);
+
+        String result = jwtService.generateToken(
+                1L,
+                "gustavo@email.com",
+                "EMPLOYEE"
+        );
+
+        assertEquals("fake-jwt-token", result);
+
+        ArgumentCaptor<JwtEncoderParameters> captor =
+                ArgumentCaptor.forClass(JwtEncoderParameters.class);
+
+        verify(jwtEncoder).encode(captor.capture());
+
+        JwtEncoderParameters parameters = captor.getValue();
+
+        JwtClaimsSet claims = parameters.getClaims();
+
+        assertEquals("https://auth.shiftflow.local", claims.getIssuer().toString());
+        assertEquals("1", claims.getSubject());
+        assertEquals("gustavo@email.com", claims.getClaim("email"));
+        assertEquals("EMPLOYEE", claims.getClaim("role"));
+
+        assertNotNull(claims.getIssuedAt());
+        assertNotNull(claims.getExpiresAt());
+
+        assertEquals(
+                900,
+                claims.getExpiresAt().getEpochSecond()
+                        - claims.getIssuedAt().getEpochSecond()
+        );
+
+        assertEquals(
+                SignatureAlgorithm.RS256,
+                parameters.getJwsHeader().getAlgorithm()
+        );
+    }
+}

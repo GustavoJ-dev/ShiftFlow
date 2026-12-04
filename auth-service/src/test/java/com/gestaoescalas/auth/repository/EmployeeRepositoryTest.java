@@ -1,17 +1,18 @@
 package com.gestaoescalas.auth.repository;
 
+import com.gestaoescalas.auth.config.TestContainersConfiguration;
 import com.gestaoescalas.auth.entity.Employee;
 import com.gestaoescalas.auth.enums.Role;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.test.context.ActiveProfiles;
+import org.springframework.context.annotation.Import;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 
+@Import(TestContainersConfiguration.class)
 @DataJpaTest
-@ActiveProfiles("test")
 public class EmployeeRepositoryTest {
 
     @Autowired
@@ -90,5 +91,41 @@ public class EmployeeRepositoryTest {
         boolean result = employeeRepository.existsByIdAndActiveTrue(savedEmployee.getId());
 
         assertFalse(result);
+    }
+
+    @Test
+    void shouldFindEmailIgnoringCase() {
+
+        Employee employee = createEmployee();
+
+        employeeRepository.save(employee);
+
+        boolean result = employeeRepository
+                .existsByEmailIgnoreCase("GUSTAVO@GMAIL.COM");
+
+        assertTrue(result);
+    }
+
+    @Test
+    void shouldFindEmployeeByEmailIgnoringCase() {
+
+        Employee employee = createEmployee();
+
+        employeeRepository.save(employee);
+
+        var result = employeeRepository
+                .findByEmailIgnoreCase("GUSTAVO@GMAIL.COM");
+
+        assertTrue(result.isPresent());
+        assertEquals("gustavo@gmail.com", result.get().getEmail());
+    }
+
+    @Test
+    void shouldReturnEmptyWhenEmailDoesNotExist() {
+
+        var result = employeeRepository
+                .findByEmailIgnoreCase("naoexiste@gmail.com");
+
+        assertTrue(result.isEmpty());
     }
 }

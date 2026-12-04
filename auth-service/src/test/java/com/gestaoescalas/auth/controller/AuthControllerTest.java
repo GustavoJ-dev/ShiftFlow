@@ -1,0 +1,128 @@
+package com.gestaoescalas.auth.controller;
+
+import tools.jackson.databind.ObjectMapper;
+import com.gestaoescalas.auth.dto.*;
+import com.gestaoescalas.auth.enums.Role;
+import com.gestaoescalas.auth.service.AuthenticationService;
+import com.gestaoescalas.auth.service.EmployeeService;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@WebMvcTest
+public class AuthControllerTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @MockitoBean
+    private EmployeeService employeeService;
+
+    @MockitoBean
+    private AuthenticationService authenticationService;
+
+    @Test
+    void shouldRegisterEmployeeSuccessfully() throws Exception {
+
+        EmployeeRequestDTO request = new EmployeeRequestDTO(
+                "Gustavo Silva",
+                "gustavo@email.com",
+                "senha123"
+        );
+
+        EmployeeResponseDTO response = new EmployeeResponseDTO(
+                1L,
+                "Gustavo Silva",
+                "gustavo@email.com",
+                Role.EMPLOYEE,
+                true,
+                null,
+                null
+        );
+
+        when(employeeService.register(any(EmployeeRequestDTO.class)))
+                .thenReturn(response);
+
+        mockMvc.perform(post("/auth-service/v1/auth/register")
+                        .contentType("application/json")
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.name").value("Gustavo Silva"))
+                .andExpect(jsonPath("$.email").value("gustavo@email.com"));
+
+        verify(employeeService).register(any(EmployeeRequestDTO.class));
+    }
+
+    @Test
+    void shouldLoginSuccessfully() throws Exception {
+
+        LoginRequestDTO request = new LoginRequestDTO(
+                "gustavo@email.com",
+                "senha123"
+        );
+
+        LoginResponseDTO response = new LoginResponseDTO(
+                "token-exemplo",
+                "Bearer",
+                3600
+        );
+
+        when(authenticationService.authenticate(any(LoginRequestDTO.class)))
+                .thenReturn(response);
+
+        mockMvc.perform(post("/auth-service/v1/auth/login")
+                        .contentType("application/json")
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").value("token-exemplo"))
+                .andExpect(jsonPath("$.tokenType").value("Bearer"))
+                .andExpect(jsonPath("$.expiresIn").value(3600));
+
+        verify(authenticationService).authenticate(any(LoginRequestDTO.class));
+    }
+
+    @Test
+    void shouldRejectRegistrationWithInvalidEmail() throws Exception {
+
+        EmployeeRequestDTO request = new EmployeeRequestDTO(
+                "Gustavo",
+                "email-invalido",
+                "senha123"
+        );
+
+        mockMvc.perform(post("/auth-service/v1/auth/register")
+                        .contentType("application/json")
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(employeeService);
+    }
+
+    @Test
+    void shouldRejectLoginWithBlankEmail() throws Exception {
+
+        LoginRequestDTO request = new LoginRequestDTO(
+                "",
+                "senha123"
+        );
+
+        mockMvc.perform(post("/auth-service/v1/auth/login")
+                        .contentType("application/json")
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(authenticationService);
+    }
+
+}

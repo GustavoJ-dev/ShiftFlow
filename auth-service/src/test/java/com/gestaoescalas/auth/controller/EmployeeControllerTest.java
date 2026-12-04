@@ -27,7 +27,7 @@ public class EmployeeControllerTest {
 
         when(employeeService.isEmployeeActive(1L)).thenReturn(true);
 
-        mockMvc.perform(get("/internal/employees/1/active"))
+        mockMvc.perform(get("/auth-service/v1/internal/employees/1/status"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.active").value(true));
 
@@ -39,7 +39,7 @@ public class EmployeeControllerTest {
 
         when(employeeService.isEmployeeActive(2L)).thenReturn(false);
 
-        mockMvc.perform(get("/internal/employees/2/active"))
+        mockMvc.perform(get("/auth-service/v1/internal/employees/2/status"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.active").value(false));
 
