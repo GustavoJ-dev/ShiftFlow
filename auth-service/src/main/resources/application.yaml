@@ -1,17 +1,20 @@
 spring:
   application:
     name: auth-service
+
+  profiles:
+    default: dev
+
   output:
     ansi:
       enabled: ALWAYS
 
 app:
   jwt:
+    issuer: shiftflow-auth
+    expiration: 900
     private-key: ${JWT_PRIVATE_KEY_PATH}
     public-key: ${JWT_PUBLIC_KEY_PATH}
-
-  profiles:
-    default: test
 
   jpa:
     open-in-view: false
