@@ -57,7 +57,7 @@ public class JwtConfig {
      * ou na conversão da chave.
      */
     @Bean
-    private RSAPrivateKey rsaPrivateKey() throws Exception {
+    public RSAPrivateKey rsaPrivateKey() throws Exception {
 
         String pem = Files.readString(Path.of(privateKeyPath));
 
