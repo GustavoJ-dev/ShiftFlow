@@ -29,15 +29,20 @@ public class JwtService {
      * Gera um token JWT contendo as informações de identificação
      * e autorização do colaborador.
      *
-     * Define o emissor, subject, instante de emissão, expiração,
-     * e-mail e perfil do colaborador, utilizando assinatura RS256.
+     * <p>Define o emissor, identificador do colaborador, instante
+     * de emissão, expiração, email, perfil de autorização e
+     * necessidade de troca obrigatória de senha.</p>
+     *
+     * <p>O token é assinado utilizando o algoritmo RS256.</p>
      *
      * @param employeeId identificador do colaborador
-     * @param email e-mail associado ao colaborador
+     * @param email email associado ao colaborador
      * @param role perfil de autorização do colaborador
+     * @param mustChangePassword indica se o colaborador deve
+     *                           realizar a troca obrigatória de senha
      * @return token JWT assinado e serializado
      */
-    public String generateToken(Long employeeId, String email, String role){
+    public String generateToken(Long employeeId, String email, String role, boolean mustChangePassword){
 
         Instant issuedAt = Instant.now();
         Instant expiresAt = issuedAt.plusSeconds(jwtProperties.expiration());
@@ -49,6 +54,7 @@ public class JwtService {
                 .expiresAt(expiresAt)
                 .claim("email", email)
                 .claim("role", role)
+                .claim("must_change_password", mustChangePassword)
                 .build();
 
         JwsHeader header = JwsHeader.with(SignatureAlgorithm.RS256).build();
