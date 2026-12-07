@@ -1,19 +1,16 @@
 package com.gestaoescalas.auth.controller;
 
-import com.gestaoescalas.auth.dto.EmployeeRequestDTO;
-import com.gestaoescalas.auth.dto.EmployeeResponseDTO;
-import com.gestaoescalas.auth.dto.LoginRequestDTO;
-import com.gestaoescalas.auth.dto.LoginResponseDTO;
+import com.gestaoescalas.auth.dto.*;
 import com.gestaoescalas.auth.service.AuthenticationService;
 import com.gestaoescalas.auth.service.EmployeeService;
 import jakarta.validation.Valid;
+import lombok.Lombok;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.*;
 
 /**
  * Controller responsável por disponibilizar os endpoints de cadastro
@@ -61,5 +58,31 @@ public class AuthController {
         LoginResponseDTO response = authenticationService.authenticate(request);
 
         return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Realiza a troca obrigatória de senha do colaborador autenticado.
+     *
+     * @param request solicitação contendo a nova senha
+     * @param authentication contexto de autenticação do usuário atual
+     * @return resposta HTTP 204 (No Content) após a troca bem-sucedida
+     */
+    @PostMapping("/change-password")
+    public ResponseEntity<Void> changeTemporaryPassword(
+            @Valid @RequestBody ChangePasswordRequestDTO request,
+            Authentication authentication){
+
+        Jwt jwt = (Jwt) authentication.getPrincipal();
+
+        Long employeeId = Long.valueOf(jwt.getSubject());
+
+        authenticationService.changeTemporaryPassword(
+                employeeId,
+                request
+        );
+
+        return ResponseEntity
+                .noContent()
+                .build();
     }
 }
