@@ -14,8 +14,8 @@ import java.util.List;
  * Representa os detalhes de autenticação e autorização de um colaborador
  * no contexto do Spring Security.
  *
- * Implementa {@link UserDetails} para fornecer as informações necessárias
- * à autenticação, controle de permissões e verificação do estado da conta.
+ * <p>Implementa {@link UserDetails} para fornecer as informações necessárias
+ * à autenticação, ao controle de permissões e à verificação do estado da conta.</p>
  */
 @NullMarked
 @Getter
@@ -26,6 +26,7 @@ public class CustomUserDetails implements UserDetails {
     private final String password;
     private final String role;
     private final boolean active;
+    private final boolean mustChangePassword;
 
     /**
      * Cria os detalhes de segurança a partir de uma entidade colaborador.
@@ -38,22 +39,36 @@ public class CustomUserDetails implements UserDetails {
         this.password = employee.getPassword();
         this.role = employee.getRole().name();
         this.active = employee.isActive();
+        this.mustChangePassword = employee.isMustChangePassword();
     }
 
     /**
-     * Retorna as permissões associadas ao perfil do colaborador.
+     * Retorna as autoridades associadas ao colaborador.
+     *
+     * <p>Quando existe uma troca obrigatória de senha, concede somente
+     * a autoridade necessária para realizar essa operação. Caso contrário,
+     * retorna a autoridade correspondente ao papel do colaborador.</p>
      *
      * @return coleção de autoridades reconhecidas pelo Spring Security
      */
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return List.of(new SimpleGrantedAuthority("ROLE_" + role));
+
+        if (mustChangePassword) {
+            return List.of(
+                    new SimpleGrantedAuthority("ROLE_PASSWORD_CHANGE_REQUIRED")
+            );
+        }
+
+        return List.of(
+                new SimpleGrantedAuthority("ROLE_" + role)
+        );
     }
 
     /**
-     * Retorna o e-mail utilizado como identificador de autenticação.
+     * Retorna o email utilizado como identificador de autenticação.
      *
-     * @return e-mail do colaborador
+     * @return email do colaborador
      */
     @Override
     public String getUsername() {
@@ -63,7 +78,8 @@ public class CustomUserDetails implements UserDetails {
     /**
      * Verifica se a conta do colaborador está habilitada.
      *
-     * @return true se o colaborador estiver ativo, false caso contrário
+     * @return {@code true} se o colaborador estiver ativo,
+     *         {@code false} caso contrário
      */
     @Override
     public boolean isEnabled() {
