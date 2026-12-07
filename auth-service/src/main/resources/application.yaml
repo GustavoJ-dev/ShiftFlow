@@ -9,13 +9,6 @@ spring:
     ansi:
       enabled: ALWAYS
 
-app:
-  jwt:
-    issuer: shiftflow-auth
-    expiration: 900
-    private-key: ${JWT_PRIVATE_KEY_PATH}
-    public-key: ${JWT_PUBLIC_KEY_PATH}
-
   jpa:
     open-in-view: false
     hibernate:
@@ -26,10 +19,23 @@ app:
   flyway:
     enabled: true
 
+initial-admin:
+  name: ${INITIAL_ADMIN_NAME}
+  email: ${INITIAL_ADMIN_EMAIL}
+  password: ${INITIAL_ADMIN_PASSWORD}
+
+app:
+  jwt:
+    issuer: shiftflow-auth
+    expiration: 900
+    private-key: ${JWT_PRIVATE_KEY_PATH}
+    public-key: ${JWT_PUBLIC_KEY_PATH}
+
 server:
   port: 8081
 
 logging:
   level:
     root: INFO
+    org.springframework.security: DEBUG
     com.gestaoescalas.auth: INFO
