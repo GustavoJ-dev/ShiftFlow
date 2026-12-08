@@ -14,8 +14,6 @@ import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 
-import java.time.Instant;
-
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -47,7 +45,8 @@ class JwtServiceTest {
         String result = jwtService.generateToken(
                 1L,
                 "gustavo@email.com",
-                "EMPLOYEE"
+                "EMPLOYEE",
+                false
         );
 
         assertEquals("fake-jwt-token", result);
@@ -65,6 +64,7 @@ class JwtServiceTest {
         assertEquals("1", claims.getSubject());
         assertEquals("gustavo@email.com", claims.getClaim("email"));
         assertEquals("EMPLOYEE", claims.getClaim("role"));
+        assertFalse((Boolean) claims.getClaim("must_change_password"));
 
         assertNotNull(claims.getIssuedAt());
         assertNotNull(claims.getExpiresAt());

@@ -14,6 +14,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.time.LocalDateTime;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -207,5 +209,48 @@ public class EmployeeServiceTest {
         );
 
         verify(passwordEncoder, never()).encode(anyString());
+    }
+
+    @Test
+    void shouldMapSavedEmployeeToResponseDTO() {
+
+        EmployeeRequestDTO request = new EmployeeRequestDTO(
+                " Gustavo Silva ",
+                " GUSTAVO@EMAIL.COM ",
+                "12345678"
+        );
+
+        Employee savedEmployee = new Employee(
+                "Gustavo Silva",
+                "gustavo@email.com",
+                "encoded-password",
+                Role.EMPLOYEE,
+                true
+        );
+
+        savedEmployee.setId(10L);
+        LocalDateTime now = LocalDateTime.now();
+
+        savedEmployee.setCreatedAt(now);
+        savedEmployee.setUpdatedAt(now);
+
+        when(employeeRepository.existsByEmailIgnoreCase("gustavo@email.com"))
+                .thenReturn(false);
+
+        when(passwordEncoder.encode("12345678"))
+                .thenReturn("encoded-password");
+
+        when(employeeRepository.save(any(Employee.class)))
+                .thenReturn(savedEmployee);
+
+        EmployeeResponseDTO response = employeeService.register(request);
+
+        assertEquals(10L, response.id());
+        assertEquals("Gustavo Silva", response.name());
+        assertEquals("gustavo@email.com", response.email());
+        assertEquals(Role.EMPLOYEE, response.role());
+        assertTrue(response.active());
+        assertEquals(now, response.createdAt());
+        assertEquals(now, response.updatedAt());
     }
 }

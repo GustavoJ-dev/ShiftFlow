@@ -128,4 +128,38 @@ public class EmployeeRepositoryTest {
 
         assertTrue(result.isEmpty());
     }
+
+    @Test
+    void shouldReturnFalseWhenEmployeeIdDoesNotExist() {
+
+        boolean result = employeeRepository.existsByIdAndActiveTrue(999L);
+
+        assertFalse(result);
+    }
+
+    @Test
+    void shouldReturnFalseWhenEmailDoesNotExist() {
+
+        boolean result = employeeRepository
+                .existsByEmailIgnoreCase("naoexiste@gmail.com");
+
+        assertFalse(result);
+    }
+
+    @Test
+    void shouldPersistMustChangePassword() {
+
+        Employee employee = createEmployee();
+        employee.requirePasswordChange();
+
+        Employee savedEmployee = employeeRepository.save(employee);
+
+        employeeRepository.flush();
+
+        Employee foundEmployee = employeeRepository
+                .findById(savedEmployee.getId())
+                .orElseThrow();
+
+        assertTrue(foundEmployee.isMustChangePassword());
+    }
 }

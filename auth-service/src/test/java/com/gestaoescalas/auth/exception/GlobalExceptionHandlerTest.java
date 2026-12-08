@@ -84,6 +84,46 @@ class GlobalExceptionHandlerTest {
         assertEquals("email inválido", errors.get("email"));
     }
 
+    @Test
+    void shouldKeepFirstValidationMessageWhenFieldHasMultipleErrors()
+            throws NoSuchMethodException {
+
+        BeanPropertyBindingResult bindingResult =
+                new BeanPropertyBindingResult(new Object(), "target");
+
+        bindingResult.addError(
+                new FieldError("target", "email", "Email obrigatório")
+        );
+
+        bindingResult.addError(
+                new FieldError("target", "email", "Email inválido")
+        );
+
+        MethodParameter methodParameter =
+                new MethodParameter(
+                        GlobalExceptionHandlerTest.class
+                                .getDeclaredMethod("dummyMethod"),
+                        -1
+                );
+
+        MethodArgumentNotValidException exception =
+                new MethodArgumentNotValidException(
+                        methodParameter,
+                        bindingResult
+                );
+
+        ResponseEntity<Map<String, Object>> response =
+                handler.handleValidationException(exception);
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+
+        @SuppressWarnings("unchecked")
+        Map<String, String> errors =
+                (Map<String, String>) response.getBody().get("errors");
+
+        assertEquals("Email obrigatório", errors.get("email"));
+    }
+
     void dummyMethod() {
     }
 }

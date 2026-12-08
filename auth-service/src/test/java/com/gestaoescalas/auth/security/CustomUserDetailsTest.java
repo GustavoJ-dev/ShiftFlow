@@ -71,4 +71,37 @@ class CustomUserDetailsTest {
 
         assertFalse(customUserDetails.isEnabled());
     }
+
+    @Test
+    void shouldReturnPasswordChangeAuthorityWhenPasswordChangeIsRequired() {
+        when(employee.isMustChangePassword()).thenReturn(true);
+
+        customUserDetails = new CustomUserDetails(employee);
+
+        assertEquals(
+                List.of(new SimpleGrantedAuthority("ROLE_PASSWORD_CHANGE_REQUIRED")),
+                customUserDetails.getAuthorities()
+        );
+    }
+
+    @Test
+    void shouldMapMustChangePasswordCorrectly() {
+        when(employee.isMustChangePassword()).thenReturn(true);
+
+        customUserDetails = new CustomUserDetails(employee);
+
+        assertTrue(customUserDetails.isMustChangePassword());
+    }
+
+    @Test
+    void shouldReturnRoleAuthorityWhenPasswordChangeIsNotRequired() {
+        when(employee.isMustChangePassword()).thenReturn(false);
+
+        customUserDetails = new CustomUserDetails(employee);
+
+        assertEquals(
+                List.of(new SimpleGrantedAuthority("ROLE_EMPLOYEE")),
+                customUserDetails.getAuthorities()
+        );
+    }
 }

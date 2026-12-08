@@ -1,3 +1,4 @@
+
 package com.gestaoescalas.auth.service;
 
 import com.gestaoescalas.auth.dto.LoginRequestDTO;
@@ -41,19 +42,22 @@ class AuthenticationServiceTest {
 
         CustomUserDetails userDetails = mock(CustomUserDetails.class);
 
-        when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
-                .thenReturn(authentication);
+        when(authenticationManager.authenticate(
+                any(UsernamePasswordAuthenticationToken.class)
+        )).thenReturn(authentication);
 
         when(authentication.getPrincipal()).thenReturn(userDetails);
 
         when(userDetails.getEmployeeId()).thenReturn(1L);
         when(userDetails.getUsername()).thenReturn("gustavo@email.com");
         when(userDetails.getRole()).thenReturn(Role.EMPLOYEE.name());
+        when(userDetails.isMustChangePassword()).thenReturn(false);
 
         when(jwtService.generateToken(
                 1L,
                 "gustavo@email.com",
-                Role.EMPLOYEE.name()
+                Role.EMPLOYEE.name(),
+                false
         )).thenReturn("fake-jwt-token");
 
         LoginResponseDTO response = authenticationService.authenticate(request);
@@ -62,13 +66,17 @@ class AuthenticationServiceTest {
         assertEquals("fake-jwt-token", response.accessToken());
         assertEquals("Bearer", response.tokenType());
         assertEquals(900, response.expiresIn());
+        assertFalse(response.mustChangePassword());
 
-        verify(authenticationManager).authenticate(any(UsernamePasswordAuthenticationToken.class));
+        verify(authenticationManager).authenticate(
+                any(UsernamePasswordAuthenticationToken.class)
+        );
 
         verify(jwtService).generateToken(
                 1L,
                 "gustavo@email.com",
-                Role.EMPLOYEE.name()
+                Role.EMPLOYEE.name(),
+                false
         );
     }
 
@@ -80,10 +88,12 @@ class AuthenticationServiceTest {
                 "12345678"
         );
 
-        when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
-                .thenReturn(authentication);
+        when(authenticationManager.authenticate(
+                any(UsernamePasswordAuthenticationToken.class)
+        )).thenReturn(authentication);
 
-        when(authentication.getPrincipal()).thenReturn("unexpected-principal");
+        when(authentication.getPrincipal())
+                .thenReturn("unexpected-principal");
 
         assertThrows(
                 IllegalStateException.class,
@@ -93,7 +103,8 @@ class AuthenticationServiceTest {
         verify(jwtService, never()).generateToken(
                 anyLong(),
                 anyString(),
-                anyString()
+                anyString(),
+                anyBoolean()
         );
     }
 }

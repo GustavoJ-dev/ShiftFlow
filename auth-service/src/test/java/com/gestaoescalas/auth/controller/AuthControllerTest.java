@@ -3,12 +3,15 @@ package com.gestaoescalas.auth.controller;
 import tools.jackson.databind.ObjectMapper;
 import com.gestaoescalas.auth.dto.*;
 import com.gestaoescalas.auth.enums.Role;
+import com.gestaoescalas.auth.security.SecurityConfig;
 import com.gestaoescalas.auth.service.AuthenticationService;
 import com.gestaoescalas.auth.service.EmployeeService;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -16,8 +19,9 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@WebMvcTest
-public class AuthControllerTest {
+@WebMvcTest(AuthController.class)
+@Import(SecurityConfig.class)
+class AuthControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
@@ -30,6 +34,9 @@ public class AuthControllerTest {
 
     @MockitoBean
     private AuthenticationService authenticationService;
+
+    @MockitoBean
+    private JwtDecoder jwtDecoder;
 
     @Test
     void shouldRegisterEmployeeSuccessfully() throws Exception {
@@ -75,7 +82,8 @@ public class AuthControllerTest {
         LoginResponseDTO response = new LoginResponseDTO(
                 "token-exemplo",
                 "Bearer",
-                3600
+                3600,
+                false
         );
 
         when(authenticationService.authenticate(any(LoginRequestDTO.class)))
@@ -87,7 +95,8 @@ public class AuthControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").value("token-exemplo"))
                 .andExpect(jsonPath("$.tokenType").value("Bearer"))
-                .andExpect(jsonPath("$.expiresIn").value(3600));
+                .andExpect(jsonPath("$.expiresIn").value(3600))
+                .andExpect(jsonPath("$.mustChangePassword").value(false));
 
         verify(authenticationService).authenticate(any(LoginRequestDTO.class));
     }
@@ -124,5 +133,4 @@ public class AuthControllerTest {
 
         verifyNoInteractions(authenticationService);
     }
-
 }
