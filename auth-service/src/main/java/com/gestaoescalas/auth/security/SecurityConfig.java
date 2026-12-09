@@ -1,7 +1,11 @@
 package com.gestaoescalas.auth.security;
 
+import com.gestaoescalas.auth.config.ServiceClientProperties;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -17,7 +21,11 @@ import java.util.List;
  * e autenticação baseada em JWT.
  */
 @Configuration
+@EnableMethodSecurity
+@RequiredArgsConstructor
 public class SecurityConfig {
+
+    private final ServiceClientProperties serviceClientProperties;
 
     /**
      * Define e configura a cadeia de filtros de segurança HTTP.
@@ -44,14 +52,24 @@ public class SecurityConfig {
                         )
                 )
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(
-                                "/auth-service/v1/auth/register",
-                                "/auth-service/v1/auth/login"
-                        ).permitAll()
-                        .requestMatchers(
-                                "/auth-service/v1/auth/change-password"
+                        .requestMatchers("/auth-service/v1/auth/login")
+                        .permitAll()
+
+                        .requestMatchers("/auth-service/v1/auth/register")
+                        .hasAuthority("ROLE_ADMIN")
+
+                        .requestMatchers(HttpMethod.POST, "/auth-service/v1/admins")
+                        .hasRole("ADMIN")
+
+                        .requestMatchers("/auth-service/v1/auth/change-password"
                         ).hasAuthority("ROLE_PASSWORD_CHANGE_REQUIRED")
-                        .anyRequest().authenticated()
+
+                        .requestMatchers("/auth-service/v1/internal/token")
+                        .permitAll()
+
+                        .requestMatchers("/auth-service/v1/internal/**"
+                        ).hasAuthority("ROLE_SCHEDULE_SERVICE")
+                        .anyRequest().hasAnyAuthority("ROLE_ADMIN", "ROLE_EMPLOYEE")
                 )
                 .oauth2ResourceServer(oauth2 ->
                         oauth2.jwt(jwt ->
@@ -83,9 +101,17 @@ public class SecurityConfig {
 
         converter.setJwtGrantedAuthoritiesConverter(jwt -> {
 
+            String tokenType = jwt.getClaimAsString("token_type");
+            String clientId = jwt.getClaimAsString("client_id");
+
+            if ("service".equals(tokenType) && serviceClientProperties.serviceClientId().equals(clientId)){
+
+                return List.of(new SimpleGrantedAuthority("ROLE_SCHEDULE_SERVICE"));
+            }
+
             Boolean mustChange = jwt.getClaim("must_change_password");
 
-            if (Boolean.TRUE.equals(mustChange)) {
+            if (Boolean.TRUE.equals(mustChange)){
 
                 return List.of(new SimpleGrantedAuthority("ROLE_PASSWORD_CHANGE_REQUIRED"));
             }
