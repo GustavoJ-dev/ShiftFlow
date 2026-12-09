@@ -30,6 +30,9 @@ app:
     expiration: 900
     private-key: ${JWT_PRIVATE_KEY_PATH}
     public-key: ${JWT_PUBLIC_KEY_PATH}
+  security:
+    service-client-id: ${SCHEDULE_CLIENT_ID}
+    service-client-secret: ${SCHEDULE_CLIENT_SECRET}
 
 server:
   port: 8081
