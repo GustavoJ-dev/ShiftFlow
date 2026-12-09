@@ -1,22 +1,26 @@
 package com.gestaoescalas.auth.controller;
 
-import tools.jackson.databind.ObjectMapper;
+import com.gestaoescalas.auth.config.ServiceClientProperties;
 import com.gestaoescalas.auth.dto.*;
 import com.gestaoescalas.auth.enums.Role;
 import com.gestaoescalas.auth.security.SecurityConfig;
 import com.gestaoescalas.auth.service.AuthenticationService;
 import com.gestaoescalas.auth.service.EmployeeService;
 
+import tools.jackson.databind.ObjectMapper;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.http.MediaType.APPLICATION_JSON;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(AuthController.class)
@@ -36,9 +40,13 @@ class AuthControllerTest {
     private AuthenticationService authenticationService;
 
     @MockitoBean
+    private ServiceClientProperties serviceClientProperties;
+
+    @MockitoBean
     private JwtDecoder jwtDecoder;
 
     @Test
+    @WithMockUser(roles = "ADMIN")
     void shouldRegisterEmployeeSuccessfully() throws Exception {
 
         EmployeeRequestDTO request = new EmployeeRequestDTO(
@@ -61,7 +69,7 @@ class AuthControllerTest {
                 .thenReturn(response);
 
         mockMvc.perform(post("/auth-service/v1/auth/register")
-                        .contentType("application/json")
+                        .contentType(APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(1))
@@ -90,7 +98,7 @@ class AuthControllerTest {
                 .thenReturn(response);
 
         mockMvc.perform(post("/auth-service/v1/auth/login")
-                        .contentType("application/json")
+                        .contentType(APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").value("token-exemplo"))
@@ -102,6 +110,7 @@ class AuthControllerTest {
     }
 
     @Test
+    @WithMockUser(roles = "ADMIN")
     void shouldRejectRegistrationWithInvalidEmail() throws Exception {
 
         EmployeeRequestDTO request = new EmployeeRequestDTO(
@@ -111,7 +120,7 @@ class AuthControllerTest {
         );
 
         mockMvc.perform(post("/auth-service/v1/auth/register")
-                        .contentType("application/json")
+                        .contentType(APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest());
 
@@ -127,7 +136,7 @@ class AuthControllerTest {
         );
 
         mockMvc.perform(post("/auth-service/v1/auth/login")
-                        .contentType("application/json")
+                        .contentType(APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest());
 

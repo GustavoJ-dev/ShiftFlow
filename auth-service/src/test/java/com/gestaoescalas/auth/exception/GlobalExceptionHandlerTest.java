@@ -85,8 +85,7 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    void shouldKeepFirstValidationMessageWhenFieldHasMultipleErrors()
-            throws NoSuchMethodException {
+    void shouldKeepFirstValidationMessageWhenFieldHasMultipleErrors() throws NoSuchMethodException {
 
         BeanPropertyBindingResult bindingResult =
                 new BeanPropertyBindingResult(new Object(), "target");
@@ -99,12 +98,9 @@ class GlobalExceptionHandlerTest {
                 new FieldError("target", "email", "Email inválido")
         );
 
-        MethodParameter methodParameter =
-                new MethodParameter(
-                        GlobalExceptionHandlerTest.class
+        MethodParameter methodParameter = new MethodParameter(GlobalExceptionHandlerTest.class
                                 .getDeclaredMethod("dummyMethod"),
-                        -1
-                );
+                        -1);
 
         MethodArgumentNotValidException exception =
                 new MethodArgumentNotValidException(
@@ -122,6 +118,91 @@ class GlobalExceptionHandlerTest {
                 (Map<String, String>) response.getBody().get("errors");
 
         assertEquals("Email obrigatório", errors.get("email"));
+    }
+
+    @Test
+    void shouldHandleUnexpectedAuthenticationPrincipal() {
+
+        UnexpectedAuthenticationPrincipalException exception = new UnexpectedAuthenticationPrincipalException(
+                        "Tipo de principal autenticado inesperado.");
+
+        ResponseEntity<Map<String, String>> response =
+                handler.handleUnexpectedAuthenticationPrincipal(exception);
+
+        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertEquals(
+                exception.getMessage(),
+                response.getBody().get("message")
+        );
+    }
+
+    @Test
+    void shouldHandleInvalidServiceCredentials() {
+
+        InvalidServiceCredentialsException exception = new InvalidServiceCredentialsException(
+                "Credenciais de serviço inválidas.");
+
+        ResponseEntity<Map<String, String>> response =
+                handler.handleInvalidServiceCredentials(exception);
+
+        assertEquals(HttpStatus.UNAUTHORIZED, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertEquals(
+                exception.getMessage(),
+                response.getBody().get("message")
+        );
+    }
+
+    @Test
+    void shouldHandlePasswordChangeNotRequired() {
+
+        PasswordChangeNotRequiredException exception =
+                new PasswordChangeNotRequiredException(
+                        "Não existe troca de senha pendente."
+                );
+
+        ResponseEntity<Map<String, String>> response =
+                handler.handlePasswordChangeNotRequire(exception);
+
+        assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertEquals(
+                exception.getMessage(),
+                response.getBody().get("message")
+        );
+    }
+
+    @Test
+    void shouldHandlePasswordReuse() {
+
+        PasswordReuseException exception = new PasswordReuseException("A nova senha não pode ser igual à atual.");
+
+        ResponseEntity<Map<String, String>> response =
+                handler.handlePasswordReuse(exception);
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertEquals(
+                exception.getMessage(),
+                response.getBody().get("message")
+        );
+    }
+
+    @Test
+    void shouldHandleCurrentPasswordInvalid() {
+
+        CurrentPasswordInvalidException exception = new CurrentPasswordInvalidException("Senha atual inválida.");
+
+        ResponseEntity<Map<String, String>> response =
+                handler.handleCurrentPasswordInvalid(exception);
+
+        assertEquals(HttpStatus.UNAUTHORIZED, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertEquals(
+                exception.getMessage(),
+                response.getBody().get("message")
+        );
     }
 
     void dummyMethod() {

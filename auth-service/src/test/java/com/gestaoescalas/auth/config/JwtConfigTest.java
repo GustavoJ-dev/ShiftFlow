@@ -3,8 +3,8 @@ package com.gestaoescalas.auth.config;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
+import org.springframework.security.oauth2.jwt.*;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -12,9 +12,11 @@ import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.interfaces.RSAPrivateKey;
 import java.security.interfaces.RSAPublicKey;
+import java.time.Instant;
 import java.util.Base64;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.security.oauth2.jwt.JwtClaimsSet.builder;
 
 class JwtConfigTest {
 
@@ -24,9 +26,12 @@ class JwtConfigTest {
     private JwtConfig jwtConfig;
     private RSAPrivateKey privateKey;
     private RSAPublicKey publicKey;
+    private JwtProperties jwtProperties;
 
     @BeforeEach
     void setUp() throws Exception {
+
+
         jwtConfig = new JwtConfig();
 
         KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
@@ -90,10 +95,46 @@ class JwtConfigTest {
     @Test
     void shouldCreateJwtDecoder() {
 
-        JwtDecoder decoder = jwtConfig.jwtDecoder(publicKey);
+        jwtProperties = new JwtProperties(
+                "shiftflow-auth",
+                900
+        );
+
+        JwtDecoder decoder = jwtConfig.jwtDecoder(publicKey, jwtProperties);
 
         assertNotNull(decoder);
     }
+
+
+    @Test
+    void shouldRejectTokenWithInvalidIssuer() {
+
+        JwtProperties jwtProperties = new JwtProperties("shiftflow-auth", 900);
+
+        JwtEncoder encoder = jwtConfig.jwtEncoder(privateKey, publicKey);
+
+        JwtDecoder decoder = jwtConfig.jwtDecoder(publicKey, jwtProperties);
+
+        Instant now = Instant.now();
+
+        Jwt token = encoder.encode(
+                JwtEncoderParameters.from(
+                        JwsHeader.with(SignatureAlgorithm.RS256).build(),
+                        builder()
+                                .issuer("wrong-issuer")
+                                .issuedAt(now)
+                                .expiresAt(now.plusSeconds(300))
+                                .subject("test-user")
+                                .build()
+                )
+        );
+
+        assertThrows(
+                JwtException.class,
+                () -> decoder.decode(token.getTokenValue())
+        );
+    }
+
 
     private String toPem(String type, byte[] encoded) {
         String base64 = Base64.getMimeEncoder(

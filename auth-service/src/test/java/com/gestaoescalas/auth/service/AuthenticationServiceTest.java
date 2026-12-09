@@ -1,9 +1,11 @@
 
 package com.gestaoescalas.auth.service;
 
+import com.gestaoescalas.auth.config.JwtProperties;
 import com.gestaoescalas.auth.dto.LoginRequestDTO;
 import com.gestaoescalas.auth.dto.LoginResponseDTO;
 import com.gestaoescalas.auth.enums.Role;
+import com.gestaoescalas.auth.exception.UnexpectedAuthenticationPrincipalException;
 import com.gestaoescalas.auth.security.CustomUserDetails;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -29,6 +31,9 @@ class AuthenticationServiceTest {
     @Mock
     private Authentication authentication;
 
+    @Mock
+    private JwtProperties jwtProperties;
+
     @InjectMocks
     private AuthenticationService authenticationService;
 
@@ -47,6 +52,7 @@ class AuthenticationServiceTest {
         )).thenReturn(authentication);
 
         when(authentication.getPrincipal()).thenReturn(userDetails);
+        when(jwtProperties.expiration()).thenReturn(900L);
 
         when(userDetails.getEmployeeId()).thenReturn(1L);
         when(userDetails.getUsername()).thenReturn("gustavo@email.com");
@@ -96,7 +102,7 @@ class AuthenticationServiceTest {
                 .thenReturn("unexpected-principal");
 
         assertThrows(
-                IllegalStateException.class,
+                UnexpectedAuthenticationPrincipalException.class,
                 () -> authenticationService.authenticate(request)
         );
 
