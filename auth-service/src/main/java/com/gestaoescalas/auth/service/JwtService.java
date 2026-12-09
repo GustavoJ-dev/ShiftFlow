@@ -1,6 +1,7 @@
 package com.gestaoescalas.auth.service;
 
 import com.gestaoescalas.auth.config.JwtProperties;
+import com.gestaoescalas.auth.config.ServiceClientProperties;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
@@ -24,6 +25,7 @@ public class JwtService {
 
     private final JwtEncoder jwtEncoder;
     private final JwtProperties jwtProperties;
+    private final ServiceClientProperties serviceClientProperties;
 
     /**
      * Gera um token JWT contendo as informações de identificação
@@ -55,6 +57,25 @@ public class JwtService {
                 .claim("email", email)
                 .claim("role", role)
                 .claim("must_change_password", mustChangePassword)
+                .build();
+
+        JwsHeader header = JwsHeader.with(SignatureAlgorithm.RS256).build();
+
+        return jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
+    }
+
+    public String generateServiceToken(){
+
+        Instant issuedAt = Instant.now();
+        Instant expiresAt = issuedAt.plusSeconds(300);
+
+        JwtClaimsSet claims = JwtClaimsSet.builder()
+                .issuer(jwtProperties.issuer())
+                .subject("schedule-service")
+                .issuedAt(issuedAt)
+                .expiresAt(expiresAt)
+                .claim("token_type", "service")
+                .claim("client_id", serviceClientProperties.serviceClientId())
                 .build();
 
         JwsHeader header = JwsHeader.with(SignatureAlgorithm.RS256).build();
