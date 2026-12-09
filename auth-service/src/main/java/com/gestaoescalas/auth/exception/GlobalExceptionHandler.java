@@ -63,4 +63,84 @@ public class GlobalExceptionHandler {
                         "message", "Erro de validação dos dados", "errors", erros
                 ));
     }
+
+    /**
+     * Trata inconsistências no principal de autenticação,
+     * indicando uma falha inesperada no contexto de segurança.
+     *
+     * @param exception exceção contendo os detalhes da inconsistência
+     * @return resposta HTTP 500 (Internal Server Error)
+     */
+    @ExceptionHandler(UnexpectedAuthenticationPrincipalException.class)
+    public ResponseEntity<Map<String, String>> handleUnexpectedAuthenticationPrincipal(
+            UnexpectedAuthenticationPrincipalException exception) {
+
+        return ResponseEntity
+                .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(Map.of("message", exception.getMessage()));
+    }
+
+    /**
+     * Trata falhas de autenticação de clientes de serviço
+     * decorrentes de credenciais inválidas.
+     *
+     * @param exception exceção contendo os detalhes da falha
+     * @return resposta HTTP 401 (Unauthorized)
+     */
+    @ExceptionHandler(InvalidServiceCredentialsException.class)
+    public ResponseEntity<Map<String, String>> handleInvalidServiceCredentials(
+            InvalidServiceCredentialsException exception) {
+
+        return ResponseEntity
+                .status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of("message", exception.getMessage()));
+    }
+
+    /**
+     * Trata tentativas de alteração de senha quando
+     * nenhuma alteração é necessária.
+     *
+     * @param exception exceção contendo os detalhes da ocorrência
+     * @return resposta HTTP 409 (Conflict)
+     */
+    @ExceptionHandler(PasswordChangeNotRequiredException.class)
+    public ResponseEntity<Map<String, String>> handlePasswordChangeNotRequire(
+            PasswordChangeNotRequiredException exception) {
+
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(Map.of("message", exception.getMessage()));
+    }
+
+    /**
+     * Trata tentativas de reutilização de senha,
+     * contrariando as regras de alteração de credenciais.
+     *
+     * @param exception exceção contendo os detalhes da ocorrência
+     * @return resposta HTTP 400 (Bad Request)
+     */
+    @ExceptionHandler(PasswordReuseException.class)
+    public ResponseEntity<Map<String, String>> handlePasswordReuse(
+            PasswordReuseException exception) {
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(Map.of("message", exception.getMessage()));
+    }
+
+    /**
+     * Trata falhas de validação da senha atual
+     * durante operações de alteração de credenciais.
+     *
+     * @param exception exceção contendo os detalhes da falha
+     * @return resposta HTTP 401 (Unauthorized)
+     */
+    @ExceptionHandler(CurrentPasswordInvalidException.class)
+    public ResponseEntity<Map<String, String>> handleCurrentPasswordInvalid(
+            CurrentPasswordInvalidException exception) {
+
+        return ResponseEntity
+                .status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of("message", exception.getMessage()));
+    }
 }
