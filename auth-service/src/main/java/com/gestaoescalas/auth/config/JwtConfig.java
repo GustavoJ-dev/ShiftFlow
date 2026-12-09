@@ -1,6 +1,5 @@
 package com.gestaoescalas.auth.config;
 
-import com.nimbusds.jose.jwk.JWK;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
@@ -9,10 +8,8 @@ import com.nimbusds.jose.proc.SecurityContext;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.JwtEncoder;
-import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
-import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.jwt.*;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -127,15 +124,31 @@ public class JwtConfig {
 
     /**
      * Configura o componente responsável por decodificar e validar
-     * tokens JWT utilizando a chave pública RSA.
+     * tokens JWT utilizando a chave pública RSA e as propriedades
+     * de validação configuradas na aplicação.
+     *
+     * <p>Além de verificar a assinatura do token, aplica os validadores
+     * padrão do Spring Security e valida se o emissor (issuer) corresponde
+     * ao configurado em {@link JwtProperties}.</p>
      *
      * @param publicKey chave pública RSA utilizada para verificar
-     * a assinatura dos tokens.
-     * @return decodificador responsável por validar tokens JWT.
+     *                   a assinatura dos tokens.
+     * @param jwtProperties propriedades utilizadas na validação dos tokens,
+     *                      incluindo o emissor esperado.
+     * @return decodificador responsável por verificar a assinatura
+     *         e validar os tokens JWT recebidos.
      */
     @Bean
-    public JwtDecoder jwtDecoder(RSAPublicKey publicKey){
+    public JwtDecoder jwtDecoder(RSAPublicKey publicKey, JwtProperties jwtProperties){
 
-        return NimbusJwtDecoder.withPublicKey(publicKey).build();
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withPublicKey(publicKey).build();
+
+        OAuth2TokenValidator<Jwt> issuerValidator = JwtValidators.createDefaultWithIssuer(
+                jwtProperties.issuer()
+        );
+
+        decoder.setJwtValidator(issuerValidator);
+
+        return decoder;
     }
 }
