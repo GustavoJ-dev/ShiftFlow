@@ -1,4 +1,3 @@
-
 package com.gestaoescalas.auth.service;
 
 import com.gestaoescalas.auth.config.JwtProperties;
@@ -15,6 +14,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -112,5 +112,24 @@ class AuthenticationServiceTest {
                 anyString(),
                 anyBoolean()
         );
+    }
+
+    @Test
+    void shouldThrowUsernameNotFoundExceptionWhenUserDoesNotExist() {
+
+        var request = new LoginRequestDTO(
+                "usuario@email.com",
+                "senha"
+        );
+
+        when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
+                .thenThrow(new UsernameNotFoundException("Colaborador não encontrado."));
+
+        assertThrows(
+                UsernameNotFoundException.class,
+                () -> authenticationService.authenticate(request)
+        );
+
+        verify(authenticationManager).authenticate(any(UsernamePasswordAuthenticationToken.class));
     }
 }

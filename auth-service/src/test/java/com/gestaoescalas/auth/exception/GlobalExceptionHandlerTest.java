@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -201,6 +202,23 @@ class GlobalExceptionHandlerTest {
         assertNotNull(response.getBody());
         assertEquals(
                 exception.getMessage(),
+                response.getBody().get("message")
+        );
+    }
+
+    @Test
+    void shouldReturnUnauthorizedWhenUsernameNotFound() {
+        UsernameNotFoundException exception =
+                new UsernameNotFoundException("Colaborador não encontrado.");
+
+        GlobalExceptionHandler globalExceptionHandler = new GlobalExceptionHandler();
+
+        ResponseEntity<Map<String, String>> response =
+                globalExceptionHandler.handleUsernameNotFound(exception);
+
+        assertEquals(HttpStatus.UNAUTHORIZED, response.getStatusCode());
+        assertEquals(
+                "E-mail ou senha inválidos.",
                 response.getBody().get("message")
         );
     }
