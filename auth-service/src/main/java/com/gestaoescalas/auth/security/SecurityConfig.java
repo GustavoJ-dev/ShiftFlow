@@ -30,12 +30,10 @@ public class SecurityConfig {
     /**
      * Define e configura a cadeia de filtros de segurança HTTP.
      *
-     * <p>Desabilita CSRF, estabelece sessões stateless, libera os
-     * endpoints de registro e login e exige autenticação para
-     * as demais requisições.</p>
-     *
-     * <p>Também configura o processamento de tokens JWT como
-     * mecanismo de autenticação OAuth2 Resource Server.</p>
+     * permissões de acesso aos endpoints conforme as autoridades
+     * dos usuários e libera os endpoints de saúde do Actuator.</p>
+     * do OAuth2 Resource Server e estabelece as regras de
+     * autenticação e autorização das requisições.</p>
      *
      * @param http objeto utilizado para configurar a segurança HTTP
      * @return cadeia de filtros de segurança configurada
@@ -69,6 +67,18 @@ public class SecurityConfig {
 
                         .requestMatchers("/auth-service/v1/internal/**"
                         ).hasAuthority("ROLE_SCHEDULE_SERVICE")
+
+                        .requestMatchers(
+                                "/swagger-ui/**",
+                                "/swagger-ui.html",
+                                "/v3/api-docs/**",
+                                "/v3/api-docs.yaml"
+                        ).permitAll()
+
+                        .requestMatchers("/actuator/health",
+                                "/actuator/health/**")
+                        .permitAll()
+
                         .anyRequest().hasAnyAuthority("ROLE_ADMIN", "ROLE_EMPLOYEE")
                 )
                 .oauth2ResourceServer(oauth2 ->
