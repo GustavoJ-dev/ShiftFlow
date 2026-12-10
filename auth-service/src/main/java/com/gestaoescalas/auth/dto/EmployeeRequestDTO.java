@@ -1,5 +1,6 @@
 package com.gestaoescalas.auth.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -16,18 +17,21 @@ import jakarta.validation.constraints.Size;
  * @param email e-mail do colaborador, obrigatório, válido e limitado a 150 caracteres.
  * @param password senha do colaborador, obrigatória e com no mínimo 8 caracteres.
  */
-
+@Schema(description = "Dados necessários para cadastrar um colaborador.")
 public record EmployeeRequestDTO(
 
+        @Schema(description = "Nome completo do colaborador.", example = "João da Silva")
         @NotBlank(message = "O nome é obrigatório!")
         @Size(max = 150, message = "O nome deve ter no máximo 150 caracteres.")
         String name,
 
+        @Schema(description = "E-mail do colaborador.", example = "joao@empresa.com")
         @NotBlank(message = "O e-mail é obrigatório!")
         @Email(message = "Informe um e-mail válido!")
         @Size(max = 150, message = "O e-mail deve ter no máximo 150 caracteres.")
         String email,
 
+        @Schema(description = "Senha do colaborador.", example = "SenhaSegura123")
         @NotBlank(message = "A senha é obrigatória!")
         @Size(min = 8, message = "A senha deve ter pelo menos 8 caracteres.")
         String password

@@ -2,6 +2,10 @@ package com.gestaoescalas.auth.controller;
 
 import com.gestaoescalas.auth.dto.ServiceTokenRequest;
 import com.gestaoescalas.auth.service.ServiceAuthenticationService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -22,6 +26,10 @@ import java.util.Map;
 @RestController
 @RequestMapping("/auth-service/v1/internal")
 @RequiredArgsConstructor
+@Tag(
+        name = "Autenticação de Serviços",
+        description = "Endpoint para autenticação e comunicação entre microsserviços."
+)
 public class ServiceAuthenticationController {
 
     private final ServiceAuthenticationService serviceAuthenticationService;
@@ -33,6 +41,16 @@ public class ServiceAuthenticationController {
      * @param request DTO contendo o identificador e segredo do cliente
      * @return resposta HTTP 200 contendo o token de acesso
      */
+    @Operation(
+            summary = "Gerar token de serviço",
+            description = "Autentica um serviço utilizando suas credenciais e retorna um access token para " +
+                    "comunicação entre microsserviços."
+    )
+    @SecurityRequirements
+    @ApiResponse(
+            responseCode = "200",
+            description = "Token de acesso gerado com sucesso"
+    )
     @PostMapping("/token")
     public ResponseEntity<Map<String, String>> generateToken(
             @Valid @RequestBody ServiceTokenRequest request){

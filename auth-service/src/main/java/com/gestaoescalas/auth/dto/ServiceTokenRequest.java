@@ -1,5 +1,6 @@
 package com.gestaoescalas.auth.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 
 /**
@@ -13,10 +14,14 @@ import jakarta.validation.constraints.NotBlank;
  * @param clientId identificador do cliente de serviço
  * @param clientSecret segredo utilizado para autenticar o cliente
  */
+@Schema(description = "Credenciais utilizadas para autenticação entre microsserviços.")
 public record ServiceTokenRequest(
 
+        @Schema(description = "Identificador do cliente de serviço.", example = "schedule-service")
         @NotBlank
         String clientId,
+
+        @Schema(description = "Segredo utilizado para autenticar o cliente.", example = "********")
 
         @NotBlank
         String clientSecret

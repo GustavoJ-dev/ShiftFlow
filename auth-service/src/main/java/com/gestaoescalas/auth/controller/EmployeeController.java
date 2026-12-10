@@ -1,6 +1,9 @@
 package com.gestaoescalas.auth.controller;
 
 import com.gestaoescalas.auth.service.EmployeeService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,6 +20,10 @@ import java.util.Map;
 @RestController
 @RequestMapping("/auth-service/v1/internal/employees")
 @RequiredArgsConstructor
+@Tag(
+        name = "Verificação de Inatividade",
+        description = "Endpoints para verificação de colaboradores ativos."
+)
 public class EmployeeController {
 
     private final EmployeeService employeeService;
@@ -28,6 +35,11 @@ public class EmployeeController {
      * @param employeeId identificador do colaborador.
      * @return resposta indicando se o colaborador está ativo.
      */
+    @Operation(
+            summary = "Consultar status do colaborador",
+            description = "Verifica se um colaborador está ativo no sistema a partir do seu identificador."
+    )
+    @SecurityRequirement(name = "bearerAuth")
     @GetMapping("{employeeId}/status")
     public ResponseEntity<Map<String, Boolean>> isEmployeeActive(
             @PathVariable Long employeeId){
