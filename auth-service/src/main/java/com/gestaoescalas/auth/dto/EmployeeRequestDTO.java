@@ -15,7 +15,7 @@ import jakarta.validation.constraints.Size;
  *
  * @param name nome do colaborador, obrigatório e limitado a 150 caracteres.
  * @param email e-mail do colaborador, obrigatório, válido e limitado a 150 caracteres.
- * @param password senha do colaborador, obrigatória e com no mínimo 8 caracteres.
+ * @param password senha do colaborador, obrigatória e com no mínimo 12 caracteres.
  */
 @Schema(description = "Dados necessários para cadastrar um colaborador.")
 public record EmployeeRequestDTO(
@@ -33,7 +33,7 @@ public record EmployeeRequestDTO(
 
         @Schema(description = "Senha do colaborador.", example = "SenhaSegura123")
         @NotBlank(message = "A senha é obrigatória!")
-        @Size(min = 8, message = "A senha deve ter pelo menos 8 caracteres.")
+        @Size(min = 12, message = "A senha deve ter pelo menos 12 caracteres.")
         String password
 ) {
 }
