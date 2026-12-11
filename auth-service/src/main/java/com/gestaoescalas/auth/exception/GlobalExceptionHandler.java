@@ -153,4 +153,20 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.UNAUTHORIZED)
                 .body(Map.of("message", "E-mail ou senha inválidos."));
     }
+
+    /**
+     * Trata credenciais iniciais de administrador
+     * durante sua criação no banco.
+     *
+     * @param exception exceção contendo os detalhes da ocorrência
+     * @return resposta HTTP 400 (Bad Request)
+     */
+    @ExceptionHandler(AdminBadCredentialsException.class)
+    public ResponseEntity<Map<String, String>> handleAdminBadCredentials(
+            AdminBadCredentialsException exception) {
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(Map.of("message", exception.getMessage()));
+    }
 }
