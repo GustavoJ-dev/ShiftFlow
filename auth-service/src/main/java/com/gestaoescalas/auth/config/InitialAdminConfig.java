@@ -2,6 +2,7 @@ package com.gestaoescalas.auth.config;
 
 import com.gestaoescalas.auth.entity.Employee;
 import com.gestaoescalas.auth.enums.Role;
+import com.gestaoescalas.auth.exception.AdminBadCredentialsException;
 import com.gestaoescalas.auth.repository.EmployeeRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -51,6 +52,28 @@ public class InitialAdminConfig {
     @Bean
     CommandLineRunner createInitialAdmin() {
         return args -> {
+
+            if (name == null || name.isBlank()) {
+
+                throw new AdminBadCredentialsException("O nome do administrador inicial não pode ser vazio.");
+            }
+
+
+            if (email == null || email.isBlank()) {
+
+                throw new AdminBadCredentialsException("O e-mail do administrador inicial não pode ser vazio.");
+            }
+
+            if (!email.matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$")) {
+
+                throw new AdminBadCredentialsException("O e-mail do administrador inicial possui formato inválido.");
+            }
+
+            if (password == null || password.isBlank() || password.length() < 12) {
+
+                throw new AdminBadCredentialsException("A senha inicial deve possuir pelo menos 12 caracteres " +
+                        "e não pode estar vazia.");
+            }
 
             String normalizedEmail = email
                     .trim()
