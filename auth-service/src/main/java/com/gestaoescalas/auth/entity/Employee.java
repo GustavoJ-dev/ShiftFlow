@@ -67,13 +67,8 @@ public class Employee {
      * @param role papel de autorização do colaborador
      * @param active indica se o colaborador está ativo
      */
-    public Employee(
-            String name,
-            String email,
-            String password,
-            Role role,
-            boolean active
-    ) {
+    public Employee(String name, String email, String password, Role role, boolean active) {
+
         this.name = name;
         this.email = email;
         this.password = password;
@@ -87,6 +82,7 @@ public class Employee {
      * para o colaborador.
      */
     public void requirePasswordChange() {
+
         this.mustChangePassword = true;
     }
 
@@ -97,6 +93,7 @@ public class Employee {
      * @param password nova senha do colaborador
      */
     public void completePasswordChange(String password) {
+
         this.password = password;
         this.mustChangePassword = false;
     }

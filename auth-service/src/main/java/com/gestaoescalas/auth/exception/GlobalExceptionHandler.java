@@ -169,4 +169,37 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.BAD_REQUEST)
                 .body(Map.of("message", exception.getMessage()));
     }
+
+
+    /**
+     * Trata exceções relacionadas a refresh tokens inválidos, expirados
+     * ou que já foram utilizados.
+     *
+     * @param exception exceção lançada durante a validação do refresh token
+     * @return resposta HTTP 401 (Unauthorized) com a mensagem da exceção
+     */
+    @ExceptionHandler(InvalidRefreshTokenException.class)
+    public ResponseEntity<Map<String, String>> handleInvalidRefreshToken(
+            InvalidRefreshTokenException exception){
+
+        return ResponseEntity
+                .status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of("message", exception.getMessage()));
+    }
+
+    /**
+     * Trata falhas inesperadas relacionadas a estados inválidos
+     * durante o processamento da aplicação.
+     *
+     * @param exception exceção que representa o estado inesperado
+     * @return resposta HTTP 500 (Internal Server Error) com uma mensagem genérica
+     */
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<Map<String, String>> handleIllegalState(
+            IllegalStateException exception){
+
+        return ResponseEntity
+                .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(Map.of("message", "Ocorreu um erro interno ao processar a solicitação."));
+    }
 }
