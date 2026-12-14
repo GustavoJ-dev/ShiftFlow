@@ -64,7 +64,11 @@ public class InitialAdminConfig {
                 throw new AdminBadCredentialsException("O e-mail do administrador inicial não pode ser vazio.");
             }
 
-            if (!email.matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$")) {
+            String normalizedEmail = email
+                    .trim()
+                    .toLowerCase(Locale.ROOT);
+
+            if (!normalizedEmail.matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$")) {
 
                 throw new AdminBadCredentialsException("O e-mail do administrador inicial possui formato inválido.");
             }
@@ -75,9 +79,7 @@ public class InitialAdminConfig {
                         "e não pode estar vazia.");
             }
 
-            String normalizedEmail = email
-                    .trim()
-                    .toLowerCase(Locale.ROOT);
+
 
             if (employeeRepository.existsByEmailIgnoreCase(normalizedEmail)) {
                 return;
