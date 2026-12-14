@@ -47,26 +47,22 @@ class GlobalExceptionHandlerTest {
         BeanPropertyBindingResult bindingResult =
                 new BeanPropertyBindingResult(target, "target");
 
-        bindingResult.addError(
-                new FieldError(
+        bindingResult.addError(new FieldError(
                         "target",
                         "email",
-                        "email inválido"
-                )
+                        "email inválido")
         );
 
-        MethodParameter methodParameter =
-                new MethodParameter(
+        MethodParameter methodParameter = new MethodParameter(
                         GlobalExceptionHandlerTest.class
                                 .getDeclaredMethod("dummyMethod"),
                         -1
-                );
+        );
 
-        MethodArgumentNotValidException exception =
-                new MethodArgumentNotValidException(
+        MethodArgumentNotValidException exception = new MethodArgumentNotValidException(
                         methodParameter,
                         bindingResult
-                );
+        );
 
         ResponseEntity<Map<String, Object>> response =
                 handler.handleValidationException(exception);
@@ -219,6 +215,68 @@ class GlobalExceptionHandlerTest {
         assertEquals(HttpStatus.UNAUTHORIZED, response.getStatusCode());
         assertEquals(
                 "E-mail ou senha inválidos.",
+                response.getBody().get("message")
+        );
+    }
+
+    @Test
+    void shouldReturnUnauthorizedWhenRefreshTokenIsInvalid() {
+
+        InvalidRefreshTokenException exception =
+                new InvalidRefreshTokenException(
+                        "Refresh Token inválido ou expirado."
+                );
+
+        ResponseEntity<Map<String, String>> response =
+                handler.handleInvalidRefreshToken(exception);
+
+        assertEquals(HttpStatus.UNAUTHORIZED, response.getStatusCode());
+
+        assertNotNull(response.getBody());
+
+        assertEquals(
+                "Refresh Token inválido ou expirado.",
+                response.getBody().get("message")
+        );
+    }
+
+    @Test
+    void shouldReturnInternalServerErrorWhenIllegalStateOccurs() {
+
+        IllegalStateException exception =
+                new IllegalStateException("Internal error");
+
+        ResponseEntity<Map<String, String>> response =
+                handler.handleIllegalState(exception);
+
+        assertEquals(
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                response.getStatusCode()
+        );
+
+        assertNotNull(response.getBody());
+
+        assertEquals(
+                "Ocorreu um erro interno ao processar a solicitação.",
+                response.getBody().get("message")
+        );
+    }
+
+    @Test
+    void shouldHandleAdminBadCredentials() {
+
+        AdminBadCredentialsException exception = new AdminBadCredentialsException(
+                "Credenciais do administrador inicial inválidas.");
+
+        ResponseEntity<Map<String, String>> response =
+                handler.handleAdminBadCredentials(exception);
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+
+        assertNotNull(response.getBody());
+
+        assertEquals(
+                exception.getMessage(),
                 response.getBody().get("message")
         );
     }

@@ -31,7 +31,7 @@ class EmployeeRequestDTOTest {
         EmployeeRequestDTO dto = new EmployeeRequestDTO(
                 "Gustavo Silva",
                 "gustavo@email.com",
-                "senha123"
+                "senha1234567"
         );
 
         Set<ConstraintViolation<EmployeeRequestDTO>> violations =
@@ -77,7 +77,7 @@ class EmployeeRequestDTOTest {
     }
 
     @Test
-    void shouldRejectPasswordWithLessThanEightCharacters() {
+    void shouldRejectPasswordWithLessThanTwelveCharacters() {
 
         EmployeeRequestDTO dto = new EmployeeRequestDTO(
                 "Gustavo",

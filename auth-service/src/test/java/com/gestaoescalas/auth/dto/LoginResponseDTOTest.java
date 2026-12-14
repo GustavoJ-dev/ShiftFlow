@@ -13,13 +13,17 @@ class LoginResponseDTOTest {
                 "jwt-access-token",
                 "Bearer",
                 3600,
-                false
+                false,
+                "jwt-refresh-token",
+                43200
         );
 
         assertEquals("jwt-access-token", dto.accessToken());
         assertEquals("Bearer", dto.tokenType());
         assertEquals(3600, dto.expiresIn());
         assertFalse(dto.mustChangePassword());
+        assertEquals("jwt-refresh-token", dto.refreshToken());
+        assertEquals(43200, dto.refreshTokenExpiresIn());
     }
 
     @Test
@@ -29,9 +33,13 @@ class LoginResponseDTOTest {
                 "jwt-access-token",
                 "Bearer",
                 3600,
-                true
+                true,
+                null,
+                0
         );
 
         assertTrue(dto.mustChangePassword());
+        assertNull(dto.refreshToken());
+        assertEquals(0, dto.refreshTokenExpiresIn());
     }
 }

@@ -73,4 +73,67 @@ class ServiceAuthenticationServiceTest {
 
         verify(jwtService, never()).generateServiceToken();
     }
+
+    @Test
+    void shouldNotReadClientSecretWhenClientIdIsInvalid() {
+
+        when(serviceClientProperties.serviceClientId())
+                .thenReturn("schedule-service");
+
+        assertThrows(
+                InvalidServiceCredentialsException.class,
+                () -> service.authenticate("invalid-client", "secret")
+        );
+
+        verify(serviceClientProperties, never()).serviceClientSecret();
+        verifyNoInteractions(jwtService);
+    }
+
+    @Test
+    void shouldThrowExceptionWhenClientIdHasDifferentCase() {
+
+        when(serviceClientProperties.serviceClientId())
+                .thenReturn("schedule-service");
+
+        assertThrows(
+                InvalidServiceCredentialsException.class,
+                () -> service.authenticate("SCHEDULE-SERVICE", "secret")
+        );
+
+        verify(jwtService, never()).generateServiceToken();
+    }
+
+    @Test
+    void shouldThrowExceptionWhenClientSecretIsEmpty() {
+
+        when(serviceClientProperties.serviceClientId())
+                .thenReturn("schedule-service");
+
+        when(serviceClientProperties.serviceClientSecret())
+                .thenReturn("correct-secret");
+
+        assertThrows(
+                InvalidServiceCredentialsException.class,
+                () -> service.authenticate("schedule-service", "")
+        );
+
+        verify(jwtService, never()).generateServiceToken();
+    }
+
+    @Test
+    void shouldThrowExceptionWhenClientSecretHasDifferentCase() {
+
+        when(serviceClientProperties.serviceClientId())
+                .thenReturn("schedule-service");
+
+        when(serviceClientProperties.serviceClientSecret())
+                .thenReturn("Correct-Secret");
+
+        assertThrows(
+                InvalidServiceCredentialsException.class,
+                () -> service.authenticate("schedule-service", "correct-secret")
+        );
+
+        verify(jwtService, never()).generateServiceToken();
+    }
 }

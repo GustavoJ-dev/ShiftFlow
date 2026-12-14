@@ -52,7 +52,7 @@ class AuthControllerTest {
         EmployeeRequestDTO request = new EmployeeRequestDTO(
                 "Gustavo Silva",
                 "gustavo@email.com",
-                "senha123"
+                "senhasegura123"
         );
 
         EmployeeResponseDTO response = new EmployeeResponseDTO(
@@ -90,8 +90,10 @@ class AuthControllerTest {
         LoginResponseDTO response = new LoginResponseDTO(
                 "token-exemplo",
                 "Bearer",
-                3600,
-                false
+                900,
+                false,
+                "refresh-token-exemplo",
+                43200
         );
 
         when(authenticationService.authenticate(any(LoginRequestDTO.class)))
@@ -103,8 +105,10 @@ class AuthControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").value("token-exemplo"))
                 .andExpect(jsonPath("$.tokenType").value("Bearer"))
-                .andExpect(jsonPath("$.expiresIn").value(3600))
-                .andExpect(jsonPath("$.mustChangePassword").value(false));
+                .andExpect(jsonPath("$.expiresIn").value(900))
+                .andExpect(jsonPath("$.mustChangePassword").value(false))
+                .andExpect(jsonPath("$.refreshToken").value("refresh-token-exemplo"))
+                .andExpect(jsonPath("$.refreshTokenExpiresIn").value(43200));
 
         verify(authenticationService).authenticate(any(LoginRequestDTO.class));
     }
@@ -138,6 +142,61 @@ class AuthControllerTest {
         mockMvc.perform(post("/auth-service/v1/auth/login")
                         .contentType(APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(authenticationService);
+    }
+
+    @Test
+    void shouldRefreshTokensSuccessfully() throws Exception {
+
+        RefreshTokenRequestDTO request = new RefreshTokenRequestDTO(
+                "old-refresh-token"
+        );
+
+        RefreshTokenResponseDTO response = new RefreshTokenResponseDTO(
+                "new-access-token",
+                "Bearer",
+                900,
+                "new-refresh-token",
+                43200
+        );
+
+        when(authenticationService.refresh(any(RefreshTokenRequestDTO.class)))
+                .thenReturn(response);
+
+        mockMvc.perform(post("/auth-service/v1/auth/refresh")
+                        .contentType(APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").value("new-access-token"))
+                .andExpect(jsonPath("$.tokenType").value("Bearer"))
+                .andExpect(jsonPath("$.expiresIn").value(900))
+                .andExpect(jsonPath("$.refreshToken").value("new-refresh-token"))
+                .andExpect(jsonPath("$.refreshTokenExpiresIn").value(43200));
+
+        verify(authenticationService).refresh(any(RefreshTokenRequestDTO.class));
+    }
+
+    @Test
+    void shouldRejectRefreshWhenTokenIsBlank() throws Exception {
+
+        RefreshTokenRequestDTO request = new RefreshTokenRequestDTO("");
+
+        mockMvc.perform(post("/auth-service/v1/auth/refresh")
+                        .contentType(APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(authenticationService);
+    }
+
+    @Test
+    void shouldRejectRefreshWhenTokenIsMissing() throws Exception {
+
+        mockMvc.perform(post("/auth-service/v1/auth/refresh")
+                        .contentType(APPLICATION_JSON)
+                        .content("{}"))
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(authenticationService);

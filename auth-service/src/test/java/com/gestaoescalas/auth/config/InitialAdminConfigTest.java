@@ -63,6 +63,9 @@ class InitialAdminConfigTest {
         assertTrue(savedEmployee.isActive());
         assertTrue(savedEmployee.isMustChangePassword());
 
+        verify(employeeRepository)
+                .existsByEmailIgnoreCase("admin@email.com");
+
         verify(passwordEncoder).encode("initial-password");
     }
 
@@ -76,8 +79,14 @@ class InitialAdminConfigTest {
 
         runner.run();
 
-        verify(employeeRepository, never()).save(any(Employee.class));
-        verify(passwordEncoder, never()).encode(anyString());
+        verify(employeeRepository)
+                .existsByEmailIgnoreCase("admin@email.com");
+
+        verify(employeeRepository, never())
+                .save(any(Employee.class));
+
+        verify(passwordEncoder, never())
+                .encode(anyString());
     }
 
     @Test
@@ -92,6 +101,8 @@ class InitialAdminConfigTest {
 
         verify(employeeRepository)
                 .existsByEmailIgnoreCase("admin@email.com");
+
+        verifyNoMoreInteractions(employeeRepository);
+        verifyNoInteractions(passwordEncoder);
     }
 }
-
