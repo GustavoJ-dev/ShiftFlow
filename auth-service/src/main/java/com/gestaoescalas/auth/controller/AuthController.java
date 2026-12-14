@@ -117,4 +117,25 @@ public class AuthController {
                 .noContent()
                 .build();
     }
+
+    /**
+     * Renova os tokens de autenticação utilizando um refresh token válido.
+     *
+     * @param request solicitação contendo o refresh token atual
+     * @return resposta contendo os novos tokens de autenticação
+     */
+    @Operation(
+            summary = "Renovar tokens",
+            description = "Gera um novo access token e um novo refresh token.",
+            security = {}
+    )
+    @SecurityRequirements
+    @PostMapping("/refresh")
+    public ResponseEntity<RefreshTokenResponseDTO> refresh(
+            @Valid @RequestBody RefreshTokenRequestDTO request){
+
+        RefreshTokenResponseDTO response = authenticationService.refresh(request);
+
+        return ResponseEntity.ok(response);
+    }
 }
