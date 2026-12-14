@@ -9,6 +9,12 @@ spring:
     ansi:
       enabled: ALWAYS
 
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD}
+
   jpa:
     open-in-view: false
     hibernate:
@@ -30,6 +36,8 @@ app:
     expiration: 900
     private-key: ${JWT_PRIVATE_KEY_PATH}
     public-key: ${JWT_PUBLIC_KEY_PATH}
+  refresh-token:
+    expiration: 43200
   security:
     service-client-id: ${SCHEDULE_CLIENT_ID}
     service-client-secret: ${SCHEDULE_CLIENT_SECRET}
@@ -40,5 +48,15 @@ server:
 logging:
   level:
     root: INFO
-    org.springframework.security: DEBUG
     com.gestaoescalas.auth: INFO
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
