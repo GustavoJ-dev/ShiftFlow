@@ -1,14 +1,10 @@
 package com.gestaoescalas.auth.service;
 
 import com.gestaoescalas.auth.config.JwtProperties;
-import com.gestaoescalas.auth.dto.ChangePasswordRequestDTO;
-import com.gestaoescalas.auth.dto.LoginRequestDTO;
-import com.gestaoescalas.auth.dto.LoginResponseDTO;
+import com.gestaoescalas.auth.config.RefreshTokenProperties;
+import com.gestaoescalas.auth.dto.*;
 import com.gestaoescalas.auth.entity.Employee;
-import com.gestaoescalas.auth.exception.CurrentPasswordInvalidException;
-import com.gestaoescalas.auth.exception.PasswordChangeNotRequiredException;
-import com.gestaoescalas.auth.exception.PasswordReuseException;
-import com.gestaoescalas.auth.exception.UnexpectedAuthenticationPrincipalException;
+import com.gestaoescalas.auth.exception.*;
 import com.gestaoescalas.auth.repository.EmployeeRepository;
 import com.gestaoescalas.auth.security.CustomUserDetails;
 import lombok.RequiredArgsConstructor;
@@ -20,15 +16,25 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+
 /**
  * Serviço responsável pela autenticação de colaboradores,
- * geração de tokens JWT e gerenciamento da troca obrigatória
- * de senha.
+ * geração e renovação de tokens JWT e gerenciamento da troca
+ * obrigatória de senha.
  *
  * <p>Utiliza o {@link AuthenticationManager} para delegar o processo
  * de autenticação ao Spring Security e o {@link JwtService} para
  * gerar tokens associados aos colaboradores autenticados.</p>
+ *
+ * <p>Também utiliza o {@link RefreshTokenService} para gerar,
+ * consumir e rotacionar refresh tokens, permitindo a renovação
+ * da autenticação sem exigir um novo login.</p>
+ *
+ * <p>Verifica as condições de acesso do colaborador, garantindo
+ * que usuários com troca obrigatória de senha concluam essa etapa
+ * antes de receberem um refresh token.</p>
  */
+
 @Service
 @RequiredArgsConstructor
 public class AuthenticationService {
@@ -38,6 +44,8 @@ public class AuthenticationService {
     private final EmployeeRepository employeeRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtProperties jwtProperties;
+    private final RefreshTokenService refreshTokenService;
+    private final RefreshTokenProperties refreshTokenProperties;
 
     /**
      * Autentica um colaborador utilizando suas credenciais e gera
@@ -65,18 +73,32 @@ public class AuthenticationService {
             throw new UnexpectedAuthenticationPrincipalException("Tipo de principal autenticado inesperado!");
         }
 
-        String token = jwtService.generateToken(
+        boolean mustChangePassword = userDetails.isMustChangePassword();
+
+        String accessToken = jwtService.generateToken(
                 userDetails.getEmployeeId(),
                 userDetails.getUsername(),
                 userDetails.getRole(),
-                userDetails.isMustChangePassword()
+                mustChangePassword
         );
 
+        String refreshToken = null;
+        long refreshTokenExpiresIn = 0;
+
+        if (!mustChangePassword) {
+
+            refreshToken = refreshTokenService.generate(userDetails.getEmployeeId());
+
+            refreshTokenExpiresIn = refreshTokenProperties.expiration();
+        }
+
         return new LoginResponseDTO(
-                token,
+                accessToken,
                 "Bearer",
                 jwtProperties.expiration(),
-                userDetails.isMustChangePassword()
+                mustChangePassword,
+                refreshToken,
+                refreshTokenExpiresIn
         );
     }
 
@@ -124,6 +146,49 @@ public class AuthenticationService {
 
         employee.completePasswordChange(
                 passwordEncoder.encode(request.newPassword())
+        );
+    }
+
+    /**
+     * Renova os tokens de autenticação de um colaborador.
+     *
+     * <p>Consome o refresh token apresentado, verifica se o colaborador
+     * associado continua ativo e não possui troca obrigatória de senha
+     * pendente. Em seguida, gera um novo access token e um novo
+     * refresh token.</p>
+     *
+     * @param request DTO contendo o refresh token atual
+     * @return resposta contendo os novos tokens de autenticação
+     * @throws InvalidRefreshTokenException caso o token seja inválido,
+     *         expirado, reutilizado ou associado a um colaborador
+     *         que não pode renovar sua autenticação
+     */
+    public RefreshTokenResponseDTO refresh(RefreshTokenRequestDTO request){
+
+        Long employeeId = refreshTokenService.consume(request.refreshToken());
+
+        Employee employee = employeeRepository.findById(employeeId)
+                .filter(Employee::isActive)
+                .filter(employee1 -> !employee1.isMustChangePassword())
+                .orElseThrow(()-> new InvalidRefreshTokenException(
+                        "Não foi possível renovar a autenticação."));
+
+        String accessToken = jwtService.generateToken(
+                employee.getId(),
+                employee.getEmail(),
+                employee.getRole().name(),
+                employee.isMustChangePassword()
+        );
+
+        String newRefreshToken = refreshTokenService.generate(employee.getId());
+
+
+        return new RefreshTokenResponseDTO(
+                accessToken,
+                "Bearer",
+                jwtProperties.expiration(),
+                newRefreshToken,
+                refreshTokenProperties.expiration()
         );
     }
 }
