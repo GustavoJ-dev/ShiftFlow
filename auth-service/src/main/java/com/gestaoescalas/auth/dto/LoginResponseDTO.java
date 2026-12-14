@@ -6,11 +6,25 @@ import io.swagger.v3.oas.annotations.media.Schema;
  * DTO responsável por representar a resposta retornada
  * após uma autenticação bem-sucedida.
  *
- * @param accessToken token de acesso JWT emitido para o usuário
- * @param tokenType tipo do token de autenticação
- * @param expiresIn tempo de expiração do token em segundos
+ * <p>Contém o token de acesso JWT utilizado para autenticar
+ * as requisições do usuário e, quando permitido, um refresh token
+ * utilizado para renovar a autenticação sem exigir um novo login.</p>
+ *
+ * <p>Quando o colaborador precisa realizar a troca obrigatória
+ * de senha, o refresh token não é emitido. Nesse caso, o usuário
+ * deve concluir a alteração de senha antes de renovar sua sessão.</p>
+ *
+ * @param accessToken token JWT de acesso emitido para o usuário
+ * @param tokenType tipo do token de autenticação (Bearer)
+ * @param expiresIn tempo de validade do access token em segundos
  * @param mustChangePassword indica se o usuário deve realizar
  *                           a troca obrigatória de senha
+ * @param refreshToken token opaco utilizado para renovar a sessão;
+ *                     pode ser nulo quando houver troca obrigatória
+ *                     de senha
+ * @param refreshTokenExpiresIn tempo de validade do refresh token
+ *                              em segundos; será zero quando
+ *                              o refresh token não for emitido
  */
 @Schema(description = "Resposta retornada após autenticação do usuário.")
 public record LoginResponseDTO (
@@ -29,6 +43,14 @@ public record LoginResponseDTO (
 
         @Schema(description = "Indica se o colaborador precisa alterar a senha temporária.",
                 example = "true")
-        boolean mustChangePassword
+        boolean mustChangePassword,
+
+        @Schema(description = "Refresh token. Será nulo quando houver troca obrigatória de senha.",
+                example = "a1b2c3...")
+        String refreshToken,
+
+        @Schema(description = "Tempo de validade do refresh token em segundos.",
+                example = "43200")
+        long refreshTokenExpiresIn
 ){
 }
