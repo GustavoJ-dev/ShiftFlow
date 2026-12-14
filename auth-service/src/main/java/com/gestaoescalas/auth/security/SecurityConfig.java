@@ -16,9 +16,18 @@ import org.springframework.security.web.SecurityFilterChain;
 import java.util.List;
 
 /**
- * Configura as políticas de segurança HTTP da aplicação,
- * definindo regras de autorização, gerenciamento de sessões
- * e autenticação baseada em JWT.
+ * Configura as políticas de segurança da aplicação,
+ * estabelecendo regras de autenticação e autorização
+ * para os endpoints do serviço.
+ *
+ * <p>Define uma cadeia de filtros baseada em JWT,
+ * desabilita o gerenciamento de sessões HTTP e configura
+ * as permissões de acesso conforme as autoridades dos usuários
+ * e dos serviços internos.</p>
+ *
+ * <p>Também habilita a segurança em nível de método e configura
+ * a conversão das informações presentes nos tokens JWT
+ * em autoridades reconhecidas pelo Spring Security.</p>
  */
 @Configuration
 @EnableMethodSecurity
@@ -30,10 +39,17 @@ public class SecurityConfig {
     /**
      * Define e configura a cadeia de filtros de segurança HTTP.
      *
-     * permissões de acesso aos endpoints conforme as autoridades
-     * dos usuários e libera os endpoints de saúde do Actuator.</p>
-     * do OAuth2 Resource Server e estabelece as regras de
-     * autenticação e autorização das requisições.</p>
+     * <p>Estabelece as regras de autorização para os endpoints,
+     * permitindo acesso público às rotas de autenticação,
+     * renovação de tokens, emissão de tokens internos,
+     * documentação Swagger e verificações de saúde do Actuator.</p>
+     *
+     * <p>Também restringe os endpoints administrativos,
+     * as operações de alteração obrigatória de senha e
+     * as rotas internas utilizadas pelos microsserviços.</p>
+     *
+     * <p>Configura a aplicação para operar sem estado de sessão
+     * e utiliza o OAuth2 Resource Server para validar tokens JWT.</p>
      *
      * @param http objeto utilizado para configurar a segurança HTTP
      * @return cadeia de filtros de segurança configurada
@@ -50,7 +66,9 @@ public class SecurityConfig {
                         )
                 )
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/auth-service/v1/auth/login")
+                        .requestMatchers(
+                                "/auth-service/v1/auth/login",
+                                "/auth-service/v1/auth/refresh")
                         .permitAll()
 
                         .requestMatchers("/auth-service/v1/auth/register")
@@ -96,10 +114,21 @@ public class SecurityConfig {
      * Configura a conversão das informações presentes no JWT
      * em autoridades reconhecidas pelo Spring Security.
      *
-     * <p>Quando o token indica que o colaborador precisa alterar
-     * sua senha, concede exclusivamente a autoridade de troca
-     * obrigatória. Caso contrário, atribui a autoridade baseada
-     * no papel informado no token.</p>
+     * <p>A conversão considera o tipo do token e suas respectivas
+     * claims para determinar as permissões concedidas:</p>
+     *
+     * <ul>
+     *     <li>Tokens de serviço identificados como {@code service}
+     *     e pertencentes ao cliente configurado recebem a autoridade
+     *     {@code ROLE_SCHEDULE_SERVICE}.</li>
+     *
+     *     <li>Tokens que indicam a necessidade de troca obrigatória
+     *     de senha recebem a autoridade
+     *     {@code ROLE_PASSWORD_CHANGE_REQUIRED}.</li>
+     *
+     *     <li>Tokens de usuários recebem a autoridade correspondente
+     *     ao papel informado na claim {@code role}.</li>
+     * </ul>
      *
      * @return conversor responsável por extrair as autoridades
      *         de autorização do JWT
